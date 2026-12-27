@@ -4,6 +4,9 @@ const RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K']
 const PLAY_LOCK = 3000;   // time everyone gets to call Bluff before the next move
 const WIN_WINDOW = 8000;  // time to challenge a player's final cards
 
+// Keep in step with revealMs() in public/client.js.
+const revealMs = (n) => 3200 + Math.min(n * 500, 3000);
+
 function buildDeck(decks) {
   const deck = [];
   let id = 0;
@@ -92,7 +95,7 @@ class Bluff {
     this.last = null;
     this.winAt = 0;
     this.turn = this.order.indexOf(starter);
-    this.lockUntil = Date.now() + PLAY_LOCK;
+    this.lockUntil = Date.now() + revealMs(cards.length);
     if (!this.hands[accused].length) {
       this.winner = accused;
       this.fx.push({ t: 'win', pid: accused });

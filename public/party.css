@@ -1,0 +1,100 @@
+/* Seats around the table */
+#table { height: 100dvh; min-height: 600px; }
+#hand.wrap { max-height: 30dvh; }
+#hand.wrap .card { touch-action: pan-y; } /* big hands scroll; tap to pick */
+#board { position: relative; flex: 1; width: 100%; max-width: 760px; min-height: 230px; }
+#center { position: absolute; inset: 62px 46px 6px; width: auto; min-height: 0; }
+#arena { width: 100%; max-width: 560px; max-height: 320px; gap: 18px; }
+#seats { position: absolute; inset: 0; display: block; max-width: none; pointer-events: none; z-index: 2; }
+#seats .seat { position: absolute; width: 86px; pointer-events: auto; background: #2a1137e6; translate: -50% 0; }
+#seats .seat.turn { background: #5a3a3df2; }
+#seats .seat .stack { height: 26px; }
+/* 1 to 4 opponents, going clockwise from your left */
+#seats .seat:only-child { left: 50%; top: 0; }
+#seats .seat:first-child:nth-last-child(2) { left: 22%; top: 0; }
+#seats .seat:nth-child(2):last-child { left: 78%; top: 0; }
+#seats .seat:first-child:nth-last-child(3) { left: 44px; top: 36%; }
+#seats .seat:nth-child(2):nth-last-child(2) { left: 50%; top: 0; }
+#seats .seat:nth-child(3):last-child { left: calc(100% - 44px); top: 36%; }
+#seats .seat:first-child:nth-last-child(4) { left: 44px; top: 44%; }
+#seats .seat:nth-child(2):nth-last-child(3) { left: 28%; top: 0; }
+#seats .seat:nth-child(3):nth-last-child(2) { left: 72%; top: 0; }
+#seats .seat:nth-child(4):last-child { left: calc(100% - 44px); top: 44%; }
+#arena.drop { box-shadow: 0 0 0 6px var(--sun), 0 0 50px var(--sun); }
+
+/* Titles */
+.titles { position: absolute; font-size: 1.05rem; line-height: 1; }
+.titles { left: 50%; top: -13px; translate: -50% 0; white-space: nowrap; }
+@keyframes sway { to { transform: scale(1.25) rotate(10deg); } }
+.seat.onfire { border-color: #ff6b1a; box-shadow: 0 0 24px 6px #ff6b1acc; }
+.seat.onfire::before, .seat.onfire::after { content: '🔥'; position: absolute; top: -12px; font-size: 1.4rem; animation: flame .35s ease-in-out infinite alternate; }
+.seat.onfire::before { left: -4px; } .seat.onfire::after { right: -4px; animation-delay: .17s; }
+@keyframes flame { to { transform: translateY(-6px) scale(1.25) rotate(8deg); } }
+#fx .flash { inset: 0; }
+
+/* Bluff reveal */
+#reveal { background: radial-gradient(circle, #3a1450f2, #05020af7 75%); animation: dim .5s; gap: 16px; }
+@keyframes dim { from { opacity: 0; } }
+#reveal .claimLine { color: var(--soft); }
+#reveal .flips .card { --w: 76px; }
+#reveal .verdict { font-size: clamp(3rem, 17vw, 6rem); line-height: 1; padding: 4px 22px; border: 8px solid currentColor; border-radius: 18px; rotate: -9deg; animation-name: slam; animation-duration: .45s; animation-fill-mode: forwards; }
+#reveal .verdict.liar { color: #ff4f61; text-shadow: 0 0 30px #ff4f61; }
+#reveal .verdict.honest { color: #52e39a; text-shadow: 0 0 30px #52e39a; }
+#reveal .result { font-weight: 700; font-size: 1.3rem; opacity: 0; animation: slam .3s forwards; }
+
+/* Throwables */
+.throwHead { margin-top: 16px; }
+#emotes .emoteRow + .throwHead + .emoteRow { grid-template-columns: repeat(3, 1fr); }
+.splat { width: 84px; height: 70px; border-radius: 46% 54% 60% 40% / 55% 45% 55% 45%; background: var(--c); display: grid; place-items: center; font-size: 3rem; }
+.splat::before, .splat::after { content: ''; position: absolute; border-radius: 50%; background: var(--c); }
+.splat::before { width: 20px; height: 34px; left: 14px; bottom: -20px; }
+.splat::after { width: 14px; height: 14px; right: -12px; top: 2px; box-shadow: -74px 12px 0 2px var(--c), -10px 62px 0 -2px var(--c); }
+.splat.egg { background: radial-gradient(circle, var(--c) 0 32%, #fffdf7 35%); }
+.splat.egg::before, .splat.egg::after { background: #fffdf7; }
+.splat.slipper { background: none; }
+.splat.slipper::before, .splat.slipper::after { display: none; }
+
+/* Podium */
+#podium { position: fixed; inset: 0; z-index: 42; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 20px; text-align: center; background: #0d0516ee; animation: dim .4s; overflow: auto; }
+#podium h2 { font-size: clamp(2.2rem, 11vw, 4rem); color: var(--sun); }
+.stage { display: flex; align-items: flex-end; gap: 8px; min-height: 230px; }
+.step { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 96px; animation: rise2 .7s cubic-bezier(.3,1.4,.5,1) backwards; }
+.step strong { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.block { width: 100%; border-radius: 12px 12px 0 0; display: grid; place-items: center; font: 800 2.4rem var(--display); color: var(--ink); }
+.p1 { animation-delay: .9s; } .p1 .block { height: 120px; background: var(--sun); }
+.p2 { animation-delay: .5s; } .p2 .block { height: 84px; background: #d5dbe6; }
+.p3 { animation-delay: .1s; } .p3 .block { height: 56px; background: #e3a66c; }
+@keyframes rise2 { from { transform: translateY(240px); opacity: 0; } }
+.face { position: relative; }
+.face .avatar { width: 58px; height: 58px; font-size: 1.7rem; }
+.p1 .face { animation: hop 1.4s 1.6s infinite; }
+.crown { position: absolute; left: 50%; top: -24px; translate: -50% 0; font-size: 2rem; }
+.cloud { position: absolute; left: 50%; top: -34px; translate: -50% 0; font-size: 2rem; animation: sway 1.2s infinite alternate; }
+.rest { color: var(--soft); white-space: pre-wrap; }
+.spark { width: 8px; height: 8px; border-radius: 50%; }
+
+/* Dragging a card */
+#hand .card { touch-action: pan-x; }
+#fx .ghost { --w: 78px; translate: -50% -50%; box-shadow: 0 22px 30px #000a; transition: rotate .12s; }
+
+@media (max-width: 500px) {
+  header { gap: 4px; }
+  header .btn.small { padding: 3px 7px; font-size: .78rem; }
+  #deck .card { --w: 58px; }
+  #pile { width: 84px; height: 108px; }
+  #pile .card { --w: 66px; left: 9px; }
+  #ring { display: none; }
+  #center { inset: 56px 66px 4px; }
+  #arena { gap: 8px; }
+  #seats .seat { width: 74px; }
+}
+
+/* Dragging a card must not highlight the page text */
+#table { user-select: none; -webkit-user-select: none; }
+
+/* Short phones: compact seats so they never cover the pile (the card count stays on the badge) */
+@media (max-width: 500px) and (max-height: 720px) {
+  #seats .seat .stack { height: 0; opacity: 0; }
+  #center { top: 70px; }
+  #arena { min-height: 130px; }
+}

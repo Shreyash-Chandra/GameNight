@@ -659,35 +659,44 @@ function animate(fx, before) {
     }
     if (f.t === 'reveal') showReveal(f, fx);
     if (f.t === 'win') {
-      const after = fx.some((x) => x.t === 'reveal') ? 3600 : wait;
-      splash(f.pid === state.you ? '🏆 You win!' : `🏆 ${nameOf(f.pid)} wins!`, '#ffc83d', after);
+      const shown = fx.find((x) => x.t === 'reveal');
+      const after = shown ? revealMs(shown.cards.length) : wait + 300;
       [0, 1500, 3000].forEach((t) => setTimeout(confetti, after + t));
     }
   }
 }
 
+// Keep in step with revealMs() in games/bluff.js.
+const revealMs = (n) => 3200 + Math.min(n * 500, 3000);
+
 function showReveal(f, fx) {
   const box = $('#reveal');
+  const n = f.cards.length;
+  const gap = Math.min(0.5, 3 / n);       // seconds between cards
+  const stampAt = 1.2 + gap * n;
   const cards = el('div', 'flips');
   f.cards.forEach((c, i) => {
     const flip = el('div', 'flip');
-    flip.style.animationDelay = `${0.4 + i * Math.min(0.15, 0.6 / f.cards.length)}s`;
+    flip.style.animationDelay = `${1 + i * gap}s`;
     flip.append(cardEl(c), cardEl(null));
     cards.append(flip);
   });
   const loser = f.loser === state.you ? 'You take' : `${nameOf(f.loser)} takes`;
   const take = fx.find((x) => x.t === 'take');
+  const stamp = el('div', 'verdict ' + (f.truthful ? 'honest' : 'liar'), f.truthful ? 'HONEST!' : 'LIAR!');
+  const result = el('p', 'result', `${loser} ${take.n} card${take.n === 1 ? '' : 's'}.`);
+  stamp.style.animationDelay = result.style.animationDelay = `${stampAt}s`;
   box.replaceChildren(
     el('h2', '', `${who(f.caller)} called Bluff on ${f.accused === state.you ? 'you' : nameOf(f.accused)}`),
-    cards,
-    el('div', 'verdict', `${f.truthful ? 'It was true!' : 'It was a bluff!'} ${loser} ${take.n} card${take.n === 1 ? '' : 's'}.`),
+    el('p', 'claimLine', `Claimed: ${n} ${n === 1 ? single(f.rank) : plural(f.rank)}`),
+    cards, stamp, result,
   );
   box.hidden = false;
   clearTimeout(showReveal.timer);
   showReveal.timer = setTimeout(() => {
     box.hidden = true;
     for (let i = 0; i < Math.min(take.n, 10); i++) fly(null, $('#pile').getBoundingClientRect(), rectOf(take.to), { delay: i * 80, spin: 200, scale: .5 });
-  }, 3200);
+  }, revealMs(n) - 100);
 }
 
 function confetti() {

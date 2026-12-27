@@ -7,6 +7,11 @@
     rose: { icon: '🌹', label: 'Rose', extra: '🌸' },
     sad: { icon: '😢', label: 'Sad', extra: '💧' },
   };
+  const THROWS = {
+    tomato: { icon: '🍅', label: 'Tomato', splat: '#d7263d' },
+    egg: { icon: '🥚', label: 'Egg', splat: '#ffd23f' },
+    slipper: { icon: '🩴', label: 'Slipper', splat: '#b9a7c9' },
+  };
 
   const picker = el('dialog');
   picker.id = 'emotes';
@@ -29,19 +34,22 @@
       names.append(b);
     });
 
-    const row = el('div', 'emoteRow');
-    Object.entries(EMOTES).forEach(([kind, e]) => {
-      const b = el('button', 'emote');
-      b.type = 'button';
-      b.append(el('b', '', e.icon), el('span', '', e.label));
-      b.onclick = () => {
-        picker.close();
-        socket.emit('react', { to: target, kind }, (res) => res.error && toast(res.error));
-      };
-      row.append(b);
-    });
+    const makeRow = (items) => {
+      const row = el('div', 'emoteRow');
+      Object.entries(items).forEach(([kind, e]) => {
+        const b = el('button', 'emote');
+        b.type = 'button';
+        b.append(el('b', '', e.icon), el('span', '', e.label));
+        b.onclick = () => {
+          picker.close();
+          socket.emit('react', { to: target, kind }, (res) => res.error && toast(res.error));
+        };
+        row.append(b);
+      });
+      return row;
+    };
 
-    picker.replaceChildren(el('h3', '', 'Send an emote to'), names, row);
+    picker.replaceChildren(el('h3', '', 'Send to'), names, makeRow(EMOTES), el('h3', 'throwHead', 'Or throw something'), makeRow(THROWS));
     if (!picker.open) picker.showModal();
   }
 
@@ -71,8 +79,46 @@
 
   const at = (dx, dy, scale = 1, turn = 0) => `translate(-50%, -50%) translate(${dx}px, ${dy}px) scale(${scale}) rotate(${turn}deg)`;
 
+  // A thrown thing spins across, hits, and leaves a dripping mess.
+  function hit({ from, to, kind }) {
+    const t = THROWS[kind];
+    const line = `${who(from)} threw ${kind === 'egg' ? 'an' : 'a'} ${kind} at ${to === state.you ? 'you' : nameOf(to)}`;
+    if (reduced) return toast(line);
+    const a = spot(from);
+    const b = spot(to);
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    float('emoji', t.icon, a.x, a.y, [
+      { transform: at(0, 0, .6) },
+      { transform: at(dx / 2, dy / 2 - 120, 1.4, 540), offset: .5 },
+      { transform: at(dx, dy, 1, 1080) },
+    ], { duration: 650, easing: 'linear' });
+    setTimeout(() => {
+      sound('splat');
+      const seat = [...document.querySelectorAll('.seat[data-pid], #playerList li[data-pid]')].find((e) => e.dataset.pid === to && e.offsetParent)
+        || (to === state.you && !$('#table').hidden ? $('#hand') : null);
+      if (seat) seat.animate([0, -10, 10, -7, 7, -3, 0].map((x) => ({ translate: `${x}px 0` })), { duration: 450, composite: 'add' });
+      const mess = el('div', 'splat ' + kind);
+      mess.style.setProperty('--c', t.splat);
+      if (kind === 'slipper') mess.textContent = '💥';
+      Object.assign(mess.style, { left: b.x + 'px', top: b.y + 'px' });
+      $('#fx').append(mess);
+      mess.animate([
+        { transform: at(0, 0, .2), opacity: 1 },
+        { transform: at(0, 0, 1.25), opacity: 1, offset: .12 },
+        { transform: at(0, 6, 1), opacity: 1, offset: .7 },
+        { transform: at(0, 34, 1), opacity: 0 },
+      ], { duration: 2200, fill: 'both' }).onfinish = () => mess.remove();
+      float('emoteTag', line, Math.min(innerWidth - 110, Math.max(110, b.x)), b.y + 54, [
+        { opacity: 0 }, { opacity: 1, offset: .15 }, { opacity: 1, offset: .85 }, { opacity: 0 },
+      ], { duration: 2000 });
+    }, 640);
+  }
+
   function show({ from, to, kind }) {
     if (!state) return;
+    if (THROWS[kind]) return hit({ from, to, kind });
+    sound('pop');
     const e = EMOTES[kind];
     const line = `${who(from)} → ${to === state.you ? 'you' : nameOf(to)}`;
     if (reduced) return toast(`${line}: ${e.icon} ${e.label}`);

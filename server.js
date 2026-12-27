@@ -37,7 +37,7 @@ function sync(room, fx = []) {
         host: room.host,
         type: room.type,
         decks: room.decks,
-        players: room.players.map(({ id, name, connected, wins }) => ({ id, name, connected, wins }))
+        players: room.players.map(({ id, name, connected, wins, streak, lies }) => ({ id, name, connected, wins, streak, lies }))
       },
       you: p.id,
       game: room.game ? room.game.view(p.id) : null,
@@ -51,10 +51,20 @@ function afterMove(room) {
   const g = room.game;
   if (!g) return;
   const fx = g.fx;
+  // Titles: win streaks and how often someone is caught lying.
+  for (const f of fx) {
+    if (f.t !== 'reveal' || f.truthful) continue;
+    const liar = room.players.find((p) => p.id === f.accused);
+    if (liar) liar.lies++;
+  }
   if (g.winner && !room.scored) {
     room.scored = true;
-    const w = room.players.find((p) => p.id === g.winner);
-    if (w) w.wins++;
+    for (const p of room.players) {
+      if (p.id === g.winner) {
+        p.wins++;
+        p.streak++;
+      } else p.streak = 0;
+    }
   }
   sync(room, fx);
   clearTimeout(room.winTimer);
@@ -121,7 +131,7 @@ io.on('connection', (socket) => {
   }
 
   function join(r, name) {
-    const p = { id: newId(), token: newId(), name, wins: 0 };
+    const p = { id: newId(), token: newId(), name, wins: 0, streak: 0, lies: 0 };
     r.players.push(p);
     return attach(r, p);
   }
@@ -190,7 +200,7 @@ io.on('connection', (socket) => {
   });
 
   // Emotes: one player to another, shown to the whole room.
-  const EMOTES = ['angry', 'laugh', 'sorry', 'rose', 'sad'];
+  const EMOTES = ['angry', 'laugh', 'sorry', 'rose', 'sad', 'tomato', 'egg', 'slipper'];
   on('react', ({ to, kind }) => {
     if (!room || !EMOTES.includes(kind) || to === me.id) return;
     if (!room.players.some((p) => p.id === to)) return;
