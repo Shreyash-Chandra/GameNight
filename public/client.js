@@ -210,14 +210,34 @@ socket.on('sync', (next) => {
 });
 
 /* ---------- lobby ---------- */
+let shownCode = '';
+let seated = new Set();
 function renderLobby() {
   const r = state.room;
   const host = r.host === state.you;
-  $('#roomCode').textContent = r.code;
-  $('#playerList').replaceChildren(...r.players.map((p) => {
-    const li = el('li', '', '');
-    const note = [p.id === r.host && 'host', p.wins && `${p.wins} won`, !p.connected && 'offline'].filter(Boolean);
-    li.append(el('span', '', p.id === state.you ? p.name + ' (you)' : p.name), el('span', '', note.join(', ')));
+  if (shownCode !== r.code) {
+    shownCode = r.code;
+    seated = new Set();
+    const box = $('#roomCode');
+    box.setAttribute('aria-label', r.code);
+    box.replaceChildren(...[...r.code].map((letter, i) => {
+      const tile = el('span', 'tile', letter);
+      tile.style.animationDelay = i * 0.12 + 's';
+      return tile;
+    }));
+  }
+  // Five seats: filled ones bounce in, empty ones wait for friends.
+  $('#playerList').replaceChildren(...Array.from({ length: 5 }, (_, i) => {
+    const p = r.players[i];
+    if (!p) {
+      const empty = el('li', 'empty');
+      empty.append(el('div', 'avatar', '+'), el('span', 'who', 'Open'));
+      return empty;
+    }
+    const li = el('li', (seated.has(p.id) ? '' : 'new ') + (p.connected ? '' : 'away'));
+    seated.add(p.id);
+    const note = [p.id === state.you && 'you', p.id === r.host && 'host', p.wins && `${p.wins} won`, !p.connected && 'offline'].filter(Boolean);
+    li.append(el('div', `avatar c${i}`, p.name.charAt(0).toUpperCase()), el('span', 'who', p.name), el('span', 'note', note.join(', ')));
     return li;
   }));
   document.querySelectorAll('.game').forEach((b) => {
@@ -248,6 +268,7 @@ function say(head, sub = '', color) {
   }
   line.append(el('span', '', sub));
   box.replaceChildren(el('p', 'head', head), line);
+  $('#table').classList.toggle('over', !!state.game.winner);
   box.classList.toggle('mine', !!state.game && state.game.turn === state.you && !state.game.winner);
   if (newHead && !reduced) box.animate([{ transform: 'translateY(10px) scale(.94)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 260, easing: 'ease-out' });
 }
@@ -477,9 +498,28 @@ function renderControls() {
 setInterval(() => { if (state && state.game && state.game.kind === 'bluff') renderControls(); }, 200);
 
 /* ---------- animations ---------- */
+// Two halves of the deck split apart and weave back together.
+function riffle(at) {
+  if (reduced) return;
+  const c = centre(at);
+  for (let i = 0; i < 10; i++) {
+    const node = cardEl(null);
+    $('#fx').append(node);
+    const x = c.x - node.offsetWidth / 2;
+    const y = c.y - node.offsetHeight / 2;
+    const side = i % 2 ? 1 : -1;
+    node.animate([
+      { transform: `translate(${x}px, ${y}px)` },
+      { transform: `translate(${x + side * 62}px, ${y - i * 2}px) rotate(${side * 16}deg)`, offset: .45 },
+      { transform: `translate(${x}px, ${y - i * 2}px)` },
+    ], { duration: 620, delay: i * 14, easing: 'ease-in-out', fill: 'both' }).onfinish = () => node.remove();
+  }
+}
+
 // Big words in the middle of the table for important moments.
 function splash(text, color = '#ffc83d', delay = 0) {
   if (reduced) return;
+  document.querySelectorAll('.splash').forEach((old) => old.remove()); // one message at a time
   const e = el('div', 'splash', text);
   e.style.setProperty('--c', color);
   $('#fx').append(e);
@@ -564,9 +604,11 @@ function animate(fx, before) {
   let wait = 0;
   for (const f of fx) {
     if (f.t === 'deal') {
-      [...$('#hand').children].forEach((e, i) => arrive(e, centreRect, i * Math.min(90, 1200 / g.hand.length)));
+      riffle(centreRect);
+      wait = 650;
+      [...$('#hand').children].forEach((e, i) => arrive(e, centreRect, wait + i * Math.min(90, 1200 / g.hand.length)));
       g.order.filter((p) => p !== state.you).forEach((p, j) => {
-        for (let i = 0; i < 5; i++) fly(null, centreRect, rectOf(p), { delay: i * 110 + j * 40, scale: .35, spin: 360 });
+        for (let i = 0; i < 5; i++) fly(null, centreRect, rectOf(p), { delay: wait + i * 110 + j * 40, scale: .35, spin: 360 });
       });
     }
     if (f.t === 'play') {
@@ -615,7 +657,11 @@ function animate(fx, before) {
       toast('Everyone passed. The pile is set aside.');
     }
     if (f.t === 'reveal') showReveal(f, fx);
-    if (f.t === 'win') setTimeout(confetti, fx.some((x) => x.t === 'reveal') ? 3600 : wait);
+    if (f.t === 'win') {
+      const after = fx.some((x) => x.t === 'reveal') ? 3600 : wait;
+      splash(f.pid === state.you ? '🏆 You win!' : `🏆 ${nameOf(f.pid)} wins!`, '#ffc83d', after);
+      [0, 1500, 3000].forEach((t) => setTimeout(confetti, after + t));
+    }
   }
 }
 

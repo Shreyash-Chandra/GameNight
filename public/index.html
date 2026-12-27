@@ -7,35 +7,46 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="decor.css">
 </head>
 <body>
+  <div id="sky" aria-hidden="true"></div>
   <main id="home" class="screen">
-    <div class="fan" aria-hidden="true">
-      <div class="card uno r"><div class="medal"><b>7</b></div></div>
-      <div class="card uno y"><div class="medal"><b>0</b></div></div>
-      <div class="card french red"><div class="mid court"><b>♚</b><em>♥</em></div></div>
-      <div class="card french"><div class="mid"><b class="ace">♠</b></div></div>
-      <div class="card back"></div>
-    </div>
-    <h1>Card Night</h1>
-    <p class="lede">Uno and Bluff with your friends, each on their own screen.</p>
+    <section class="hero">
+      <div id="fan" role="button" tabindex="0" aria-label="Shuffle the cards"></div>
+      <p class="hint">Tap the cards to shuffle</p>
+      <h1 id="title" aria-label="Card Night"></h1>
+      <p class="lede">Uno and Bluff with your friends, each on their own screen.</p>
+    </section>
     <form id="joinForm" class="panel">
       <label for="name">Your name</label>
-      <input id="name" maxlength="14" autocomplete="nickname" required>
-      <button type="button" id="createBtn" class="btn primary">Create a room</button>
+      <input id="name" maxlength="14" autocomplete="nickname" placeholder="What should friends call you?" required>
+      <button type="button" id="createBtn" class="btn primary shine">Create a room</button>
       <div class="or">or join a friend</div>
       <div class="row">
         <input id="code" maxlength="4" placeholder="Room code" aria-label="Room code" autocomplete="off">
         <button type="submit" class="btn">Join room</button>
       </div>
     </form>
+    <section class="shows">
+      <article class="show">
+        <div id="demoUno" class="demo" aria-hidden="true"></div>
+        <h3>Uno</h3>
+        <p>Jump in out of turn, drop matching numbers together, and don't forget to shout.</p>
+      </article>
+      <article class="show">
+        <div id="demoBluff" class="demo" aria-hidden="true"></div>
+        <h3>Bluff</h3>
+        <p>Put cards face down, say what they are with a straight face, and catch the liars.</p>
+      </article>
+    </section>
   </main>
 
   <main id="lobby" class="screen" hidden>
     <p class="muted">Room code</p>
     <h2 id="roomCode" class="code"></h2>
     <button id="copyBtn" class="btn small">Copy invite link</button>
-    <ul id="playerList" class="panel"></ul>
+    <ul id="playerList"></ul>
     <div class="games" role="radiogroup" aria-label="Game">
       <button class="game" data-type="uno" role="radio">
         <span class="mini"><span class="card uno r"><span class="medal"><b>7</b></span></span><span class="card uno b"><span class="medal two"><b>+2</b></span></span></span>
@@ -50,7 +61,7 @@
       <select id="decks"><option value="1">1 deck</option><option value="2">2 decks</option></select>
     </label>
     <div class="actions">
-      <button id="startBtn" class="btn primary">Start game</button>
+      <button id="startBtn" class="btn primary shine">Start game</button>
       <button class="btn rulesBtn">Rules</button>
       <button class="btn leaveBtn">Leave room</button>
     </div>
@@ -85,5 +96,6 @@
 
   <script src="/socket.io/socket.io.js"></script>
   <script src="client.js"></script>
+  <script src="decor.js"></script>
 </body>
 </html>
