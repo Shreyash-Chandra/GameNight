@@ -8,6 +8,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="decor.css">
+  <link rel="stylesheet" href="emotes.css">
 </head>
 <body>
   <div id="sky" aria-hidden="true"></div>
@@ -62,6 +63,7 @@
     </label>
     <div class="actions">
       <button id="startBtn" class="btn primary shine">Start game</button>
+      <button class="btn emoteBtn">😊 Emote</button>
       <button class="btn rulesBtn">Rules</button>
       <button class="btn leaveBtn">Leave room</button>
     </div>
@@ -72,6 +74,7 @@
     <header>
       <span id="gameTitle"></span>
       <span class="spacer"></span>
+      <button class="btn small emoteBtn" aria-label="Send an emote">😊</button>
       <button class="btn small rulesBtn">Rules</button>
       <button id="endBtn" class="btn small">End game</button>
       <button class="btn small leaveBtn">Leave</button>
@@ -97,5 +100,6 @@
   <script src="/socket.io/socket.io.js"></script>
   <script src="client.js"></script>
   <script src="decor.js"></script>
+  <script src="emotes.js"></script>
 </body>
 </html>

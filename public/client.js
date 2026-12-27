@@ -236,6 +236,7 @@ function renderLobby() {
     }
     const li = el('li', (seated.has(p.id) ? '' : 'new ') + (p.connected ? '' : 'away'));
     seated.add(p.id);
+    li.dataset.pid = p.id;
     const note = [p.id === state.you && 'you', p.id === r.host && 'host', p.wins && `${p.wins} won`, !p.connected && 'offline'].filter(Boolean);
     li.append(el('div', `avatar c${i}`, p.name.charAt(0).toUpperCase()), el('span', 'who', p.name), el('span', 'note', note.join(', ')));
     return li;

@@ -189,6 +189,16 @@ io.on('connection', (socket) => {
     sync(room);
   });
 
+  // Emotes: one player to another, shown to the whole room.
+  const EMOTES = ['angry', 'laugh', 'sorry', 'rose', 'sad'];
+  on('react', ({ to, kind }) => {
+    if (!room || !EMOTES.includes(kind) || to === me.id) return;
+    if (!room.players.some((p) => p.id === to)) return;
+    if (Date.now() - (me.reactedAt || 0) < 1500) return { error: 'Easy! Wait a second before the next one.' };
+    me.reactedAt = Date.now();
+    for (const p of room.players) if (p.connected) io.to(p.sid).emit('react', { from: me.id, to, kind });
+  });
+
   on('leave', () => {
     if (!room) return;
     removePlayer(room, me.id);
