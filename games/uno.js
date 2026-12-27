@@ -32,7 +32,6 @@ class Uno {
     this.color = this.discard[0].c;
     this.turn = Math.floor(Math.random() * ids.length);
     this.dir = 1;
-    this.pendingSwap = null;
     this.declared = new Set();
     this.catchable = new Map(); // player -> time they became catchable
     this.winner = null;
@@ -93,8 +92,6 @@ class Uno {
     if (this.winner) return 'The game is over.';
     if (m.type === 'uno') return this.sayUno(pid);
     if (m.type === 'catch') return this.catchPlayer(pid, m.target);
-    if (m.type === 'swap') return this.swap(pid, m.target);
-    if (this.pendingSwap) return 'Waiting for a player to pick who to swap with.';
     if (m.type === 'play') return this.play(pid, m.ids, m.color);
     if (m.type === 'draw') return this.draw(pid);
     return 'Unknown move.';
@@ -133,46 +130,24 @@ class Uno {
     }
 
     const v = last.v;
-    if (v === '7') {
-      this.pendingSwap = pid; // turn moves on after the swap is chosen
-      return null;
-    }
-    if (v === '0') {
-      const n = this.order.length;
-      const old = this.order.map((p) => this.hands[p]);
-      this.order.forEach((p, i) => { this.hands[this.order[(i + this.dir + n) % n]] = old[i]; });
-      this.fx.push({ t: 'rotate', dir: this.dir });
-      this.declared.clear();
-      this.catchable.clear();
-      this.order.forEach((p) => this.markOneCard(p));
-      this.step();
-      return null;
-    }
-
     this.markOneCard(pid);
-    if (v === 'skip') this.step(2);
-    else if (v === 'rev') {
+    if (v === 'skip') {
+      this.step();
+      this.fx.push({ t: 'special', v, target: this.current });
+      this.step();
+    } else if (v === 'rev') {
       this.dir *= -1;
+      this.fx.push({ t: 'special', v });
       this.step(this.order.length === 2 ? 2 : 1);
     } else if (v === '+2' || v === '+4') {
       this.step();
+      this.fx.push({ t: 'special', v, target: this.current });
       this.give(this.current, v === '+2' ? 2 : 4, v);
       this.step();
-    } else this.step();
-    return null;
-  }
-
-  swap(pid, target) {
-    if (this.pendingSwap !== pid) return 'You have no swap to make.';
-    if (target === pid || !this.order.includes(target)) return 'Pick another player.';
-    [this.hands[pid], this.hands[target]] = [this.hands[target], this.hands[pid]];
-    this.pendingSwap = null;
-    this.fx.push({ t: 'swap', a: pid, b: target });
-    for (const p of [pid, target]) {
-      this.declared.delete(p);
-      this.markOneCard(p);
+    } else {
+      if (v === 'wild') this.fx.push({ t: 'special', v, color: this.color });
+      this.step();
     }
-    this.step();
     return null;
   }
 
@@ -215,18 +190,17 @@ class Uno {
   // Keeps the game moving when a player has disconnected.
   skip(pid) {
     this.fx = [];
-    if (this.pendingSwap === pid) return this.swap(pid, this.order.find((p) => p !== pid));
     if (this.current !== pid || this.winner) return 'Nothing to skip.';
     this.give(pid, 1);
     this.step();
     return null;
   }
 
-  waitingOn() { return this.pendingSwap || this.current; }
+  waitingOn() { return this.current; }
 
   view(pid) {
     const hand = this.hands[pid];
-    const mine = pid === this.current && !this.pendingSwap && !this.winner;
+    const mine = pid === this.current && !this.winner;
     return {
       kind: 'uno',
       hand,
@@ -238,8 +212,7 @@ class Uno {
       under: this.discard.slice(-4, -1),
       color: this.color,
       deckSize: this.deck.length,
-      pendingSwap: this.pendingSwap,
-      playable: this.winner || this.pendingSwap ? []
+      playable: this.winner ? []
         : hand.filter((c) => (mine ? this.canPlay(c, hand) : this.canJump(c) && !(hand.length === 1 && !isNumber(c)))).map((c) => c.id),
       canDraw: mine && !hand.some((c) => this.canPlay(c, hand)),
       catchable: [...this.catchable.keys()].filter((p) => p !== pid),

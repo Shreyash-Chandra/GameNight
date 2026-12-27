@@ -11,7 +11,20 @@ const SUIT = { S: '♠', H: '♥', D: '♦', C: '♣' };
 const COLOR_NAME = { r: 'Red', y: 'Yellow', g: 'Green', b: 'Blue' };
 const HEX = { r: '#e5383b', y: '#f4ac00', g: '#169b62', b: '#1c6fe0' };
 const MARK = { r: '▲', y: '●', g: '■', b: '◆', w: '' }; // shapes help if colours are hard to tell apart
-const FACE = { skip: '⊘', rev: '⇄', wild: '✦' };
+const FACE = { skip: '⊘', rev: '⇄', wild: '★' };
+const VALUE_NAME = { skip: 'Skip', rev: 'Reverse', '+2': '+2' };
+const PIPS = { // [left %, top %] of each suit symbol
+  2: [[50,8],[50,92]],
+  3: [[50,8],[50,50],[50,92]],
+  4: [[10,8],[90,8],[10,92],[90,92]],
+  5: [[10,8],[90,8],[50,50],[10,92],[90,92]],
+  6: [[10,8],[90,8],[10,50],[90,50],[10,92],[90,92]],
+  7: [[10,8],[90,8],[50,29],[10,50],[90,50],[10,92],[90,92]],
+  8: [[10,8],[90,8],[50,29],[10,50],[90,50],[50,71],[10,92],[90,92]],
+  9: [[10,8],[90,8],[10,36],[90,36],[50,50],[10,64],[90,64],[10,92],[90,92]],
+  10: [[10,8],[90,8],[50,22],[10,36],[90,36],[10,64],[90,64],[50,78],[10,92],[90,92]],
+};
+const CROWN = { J: '♞', Q: '♛', K: '♚' };
 
 const RULES = {
   uno: [
@@ -19,7 +32,6 @@ const RULES = {
     'Nothing to play? Tap the deck. You draw until you get a card that works.',
     'Same number cards can go down together, in any colours. The last one you tap ends on top.',
     'Jump-in: if you hold the exact same card as the top one (colour and value), play it even out of turn. Wilds cannot jump in.',
-    '7: swap hands with a player you pick. 0: everyone passes their hand on in the direction of play.',
     '+2 and +4: the next player draws and misses a turn. No stacking.',
     'Press Uno! when you are down to one card. If someone catches you first, draw 2. The catch closes a few seconds later, once another player moves.',
     'Your last card must be a number. You cannot finish on an action or wild card.',
@@ -66,21 +78,44 @@ const RANK_NAME = { A: 'Ace', J: 'Jack', Q: 'Queen', K: 'King' };
 const single = (rank) => RANK_NAME[rank] || rank;
 const plural = (rank) => (rank === '6' ? '6es' : single(rank) + 's');
 
+// A corner index, top left and (upside down) bottom right.
+function corner(where, top, bottom) {
+  const e = el('small', where);
+  e.append(el('span', '', top), el('span', '', bottom));
+  return e;
+}
 function cardEl(c) {
   if (!c) return el('div', 'card back');
   if (c.v !== undefined) {
-    const e = el('div', 'card uno ' + c.c);
+    const e = el('div', `card uno ${c.c}`);
     const face = FACE[c.v] || c.v;
-    e.append(el('small', '', face + '\n' + MARK[c.c]), el('b', '', face));
-    e.firstChild.style.whiteSpace = 'pre';
+    const centre = el('div', 'medal' + (face.length > 1 ? ' two' : ''));
+    centre.append(el('b', '', face));
+    e.append(corner('tl', face, MARK[c.c]), centre, corner('br', face, MARK[c.c]));
     e.setAttribute('aria-label', `${COLOR_NAME[c.c] || ''} ${c.v}`);
     return e;
   }
   const joker = c.r === 'JK';
-  const e = el('div', 'card french' + (joker ? ' joker' : c.s === 'H' || c.s === 'D' ? ' red' : ''));
-  e.append(el('b', '', joker ? '★' : c.r), el('i', '', joker ? 'Joker' : SUIT[c.s]));
-  if (joker) e.lastChild.style.fontSize = '.75rem';
-  e.setAttribute('aria-label', joker ? 'Joker' : `${c.r} ${SUIT[c.s]}`);
+  const red = c.s === 'H' || c.s === 'D';
+  const e = el('div', 'card french' + (joker ? ' joker' : red ? ' red' : ''));
+  const suit = joker ? '★' : SUIT[c.s];
+  const mid = el('div', 'mid');
+  if (joker) mid.append(el('b', 'ace', '★'), el('em', '', 'Joker'));
+  else if (c.r === 'A') mid.append(el('b', 'ace', suit));
+  else if (CROWN[c.r]) {
+    mid.classList.add('court');
+    mid.append(el('b', '', CROWN[c.r]), el('em', '', suit));
+  } else {
+    for (const [x, y] of PIPS[c.r]) {
+      const pip = el('i', y > 50 ? 'flipped' : '', suit);
+      pip.style.left = x + '%';
+      pip.style.top = y + '%';
+      mid.append(pip);
+    }
+  }
+  const rank = joker ? '★' : c.r;
+  e.append(corner('tl', rank, joker ? '' : suit), mid, corner('br', rank, joker ? '' : suit));
+  e.setAttribute('aria-label', joker ? 'Joker' : `${c.r} ${suit}`);
   return e;
 }
 
@@ -141,6 +176,7 @@ function goHome() {
 socket.on('sync', (next) => {
   const before = snapshot();
   const prev = state;
+  const wasMine = !!(prev && prev.game && prev.game.turn === prev.you);
   state = next;
   const g = next.game;
 
@@ -169,6 +205,8 @@ socket.on('sync', (next) => {
 
   renderTable(before);
   animate(next.fx, before);
+  const loud = next.fx.some((f) => ['special', 'reveal', 'win', 'deal'].includes(f.t));
+  if (g.turn === next.you && !wasMine && !g.winner && !loud) splash('Your turn!', '#ffc83d', 250);
 });
 
 /* ---------- lobby ---------- */
@@ -195,6 +233,25 @@ function renderLobby() {
   $('#waitText').hidden = host;
 }
 
+/* ---------- turn messages ---------- */
+function say(head, sub = '', color) {
+  const box = $('#status');
+  const key = head + '|' + sub + '|' + (color || '');
+  if (box.dataset.key === key) return;
+  const newHead = box.dataset.head !== head;
+  box.dataset.key = key;
+  box.dataset.head = head;
+  const line = el('p', 'sub');
+  if (color) {
+    const chip = el('span', 'chip ' + color, `${MARK[color]} ${COLOR_NAME[color]}`);
+    line.append(chip);
+  }
+  line.append(el('span', '', sub));
+  box.replaceChildren(el('p', 'head', head), line);
+  box.classList.toggle('mine', !!state.game && state.game.turn === state.you && !state.game.winner);
+  if (newHead && !reduced) box.animate([{ transform: 'translateY(10px) scale(.94)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 260, easing: 'ease-out' });
+}
+
 /* ---------- table ---------- */
 function renderTable(before) {
   const g = state.game;
@@ -210,10 +267,17 @@ function renderTable(before) {
     const seat = el('div', 'seat' + (g.turn === id && !g.winner ? ' turn' : '') + (p && !p.connected ? ' away' : ''));
     seat.dataset.pid = id;
     const stack = el('div', 'stack');
-    for (let i = 0; i < Math.min(g.counts[id], 8); i++) stack.append(el('div', 'card back'));
+    const shown = Math.min(g.counts[id], 7);
+    for (let i = 0; i < shown; i++) {
+      const back = el('div', 'card back');
+      back.style.transform = `rotate(${(i - (shown - 1) / 2) * 7}deg)`;
+      stack.append(back);
+    }
     const uno1 = uno && g.declared.includes(id) && g.counts[id] === 1;
-    seat.append(el('div', 'name', nameOf(id)), stack,
-      el('div', 'count', p && !p.connected ? 'offline' : `${g.counts[id]} card${g.counts[id] === 1 ? '' : 's'}${uno1 ? ', Uno!' : ''}`));
+    const avatar = el('div', `avatar c${g.order.indexOf(id)}`, nameOf(id).charAt(0).toUpperCase());
+    avatar.append(el('span', 'badge', g.counts[id]));
+    seat.append(avatar, el('div', 'name', nameOf(id)), stack,
+      el('div', 'count', p && !p.connected ? 'Offline' : uno1 ? 'Uno!' : ''));
     if (uno && g.catchable.includes(id)) seat.append(button('Catch!', 'danger small', () => move({ type: 'catch', target: id })));
     return seat;
   }));
@@ -221,17 +285,6 @@ function renderTable(before) {
   renderCenter();
   renderHand(before);
   renderControls();
-
-  if (uno && g.pendingSwap === state.you && dialog.dataset.kind !== 'swap') {
-    openDialog('Swap hands with…', (d) => {
-      const grid = el('div', 'grid');
-      others.forEach((id) => grid.append(button(`${nameOf(id)} (${g.counts[id]} cards)`, '', () => {
-        closeDialog();
-        move({ type: 'swap', target: id });
-      })));
-      d.append(grid);
-    }, 'swap');
-  }
 }
 
 const tilt = (i) => ((i * 47) % 31) - 15; // steady "random" angle for piled cards
@@ -242,6 +295,10 @@ function renderCenter() {
   const pile = $('#pile');
   const deck = $('#deck');
   deck.hidden = !uno;
+  const ring = $('#ring');
+  ring.hidden = !uno || g.order.length < 3;
+  ring.classList.toggle('back', uno && g.dir === -1);
+  $('#arena').style.setProperty('--glow', uno ? HEX[g.color] : '#ffc83d');
   pile.classList.toggle('glow', uno);
   if (uno) {
     pile.style.setProperty('--glow', HEX[g.color]);
@@ -357,36 +414,44 @@ function renderControls() {
   if (!state || !state.game) return;
   const g = state.game;
   const box = $('#actions');
-  const status = $('#status');
   const myTurn = g.turn === state.you;
   const out = [];
 
   if (g.winner) {
-    status.textContent = `${who(g.winner)} won the game!`;
+    say(g.winner === state.you ? 'You win! 🏆' : `${nameOf(g.winner)} wins! 🏆`, 'Good game.');
     if (state.room.host === state.you) {
       out.push(button('Play again', 'primary', () => socket.emit('start', {}, (r) => r.error && toast(r.error))));
       out.push(button('Change game', '', () => socket.emit('lobby')));
     } else out.push(el('span', 'muted', 'The host can start another game.'));
   } else if (g.kind === 'uno') {
-    if (g.pendingSwap) status.textContent = g.pendingSwap === state.you ? 'Pick who to swap with.' : `${nameOf(g.pendingSwap)} is picking who to swap with.`;
-    else {
-      const turn = myTurn ? 'Your turn' : `${nameOf(g.turn)}'s turn`;
-      status.textContent = `${turn}. Colour is ${COLOR_NAME[g.color].toLowerCase()}${g.order.length > 2 ? (g.dir === 1 ? ', going clockwise ↻' : ', going anticlockwise ↺') : ''}`;
+    const symbol = g.top.c === 'w' ? '' : ` or any ${VALUE_NAME[g.top.v] || g.top.v}`;
+    if (myTurn) {
+      say('Your turn!', g.canDraw ? 'Nothing fits. Tap the deck to draw.' : `Play this colour${symbol}`, g.color);
+    } else if (g.playable.length) {
+      say('Jump in!', 'You hold the exact same card.', g.color);
+    } else {
+      say(`${nameOf(g.turn)} is thinking…`, 'is the colour to match', g.color);
     }
     const jump = !myTurn && g.playable.length > 0;
     const play = button(jump ? 'Jump in' : selected.length > 1 ? `Play ${selected.length} cards` : 'Play card', 'primary', playUno);
-    play.disabled = !selected.length || !!g.pendingSwap || (!myTurn && !jump);
+    play.disabled = !selected.length || (!myTurn && !jump);
     out.push(play);
     const n = g.hand.length;
     if (!g.declared.includes(state.you) && (n === 1 || (myTurn && n <= 4))) out.push(button('Uno!', 'danger', () => move({ type: 'uno' })));
   } else {
     const now = Date.now();
     const locked = now < lockUntil;
-    const claim = g.last && `${who(g.last.pid)} put down ${g.last.n} ${g.last.n === 1 ? single(g.rank) : plural(g.rank)}.`;
-    if (winAt) status.textContent = `${claim} Those were the last cards! ${Math.max(0, Math.ceil((winAt - now) / 1000))}s to call Bluff.`;
-    else {
-      const turn = myTurn ? 'Your turn' : `${nameOf(g.turn)}'s turn`;
-      status.textContent = `${claim ? claim + ' ' : ''}${turn}${g.rank ? `: ${plural(g.rank)} or pass.` : ': start a new round.'}`;
+    const what = g.last && `${g.last.n} ${g.last.n === 1 ? single(g.rank) : plural(g.rank)}`;
+    const claim = g.last && `${who(g.last.pid)} put down ${what}.`;
+    if (winAt) {
+      say('Last cards!', `${claim} ${Math.max(0, Math.ceil((winAt - now) / 1000))}s left to call Bluff.`);
+    } else if (myTurn) {
+      if (!g.rank) say('You start the round', 'Pick cards, then say what they are.');
+      else say(`Your turn: play ${plural(g.rank)}`, claim ? `${claim} Play yours or pass.` : 'Play yours or pass.');
+    } else if (claim && g.last.pid !== state.you) {
+      say(`${nameOf(g.last.pid)} claims ${what}`, `Believe it? ${nameOf(g.turn)} is next.`);
+    } else {
+      say(`${nameOf(g.turn)} is thinking…`, claim || 'A new round is starting.');
     }
     if (myTurn && !winAt) {
       const label = !selected.length ? 'Select cards' : g.rank ? `Put down ${selected.length} as ${plural(g.rank)}` : `Put down ${selected.length}`;
@@ -412,6 +477,31 @@ function renderControls() {
 setInterval(() => { if (state && state.game && state.game.kind === 'bluff') renderControls(); }, 200);
 
 /* ---------- animations ---------- */
+// Big words in the middle of the table for important moments.
+function splash(text, color = '#ffc83d', delay = 0) {
+  if (reduced) return;
+  const e = el('div', 'splash', text);
+  e.style.setProperty('--c', color);
+  $('#fx').append(e);
+  e.animate([
+    { transform: 'translate(-50%, -50%) scale(.2) rotate(-14deg)', opacity: 0 },
+    { transform: 'translate(-50%, -50%) scale(1.15) rotate(3deg)', opacity: 1, offset: .25 },
+    { transform: 'translate(-50%, -50%) scale(1) rotate(0deg)', opacity: 1, offset: .75 },
+    { transform: 'translate(-50%, -90%) scale(.9)', opacity: 0 },
+  ], { duration: 1200, delay, fill: 'both', easing: 'ease-out' }).onfinish = () => e.remove();
+}
+
+// A coloured ring that spreads out when a card lands.
+function ripple(at, color, delay) {
+  if (reduced) return;
+  const e = el('div', 'ripple');
+  const c = centre(at);
+  Object.assign(e.style, { left: c.x + 'px', top: c.y + 'px', borderColor: color });
+  $('#fx').append(e);
+  e.animate([{ transform: 'translate(-50%, -50%) scale(.4)', opacity: 1 }, { transform: 'translate(-50%, -50%) scale(2.4)', opacity: 0 }],
+    { duration: 600, delay, fill: 'both', easing: 'ease-out' }).onfinish = () => e.remove();
+}
+
 function snapshot() {
   const cards = {};
   for (const e of $('#hand').children) cards[e.dataset.id] = e.getBoundingClientRect();
@@ -488,6 +578,7 @@ function animate(fx, before) {
       wait = 520 + (f.cards.length - 1) * 130;
       // Hide the real top card until the flying one lands.
       if (target && !reduced) target.animate([{ opacity: 0 }, { opacity: 0 }], { duration: wait });
+      ripple(centreRect, HEX[g.color], wait);
     }
     if (f.t === 'claim') {
       for (let i = 0; i < Math.min(f.n, 8); i++) fly(null, rectOf(f.from), centreRect, { delay: i * 100, spin: 180 + tilt(i) });
@@ -506,19 +597,16 @@ function animate(fx, before) {
       }
       bubble(f.to, f.reason === 'caught' ? '+2, forgot Uno' : `+${f.n}`);
     }
-    if (f.t === 'swap') {
-      for (let i = 0; i < 4; i++) {
-        fly(null, rectOf(f.a), rectOf(f.b), { delay: wait + i * 90, spin: 360, ms: 800, scale: .6 });
-        fly(null, rectOf(f.b), rectOf(f.a), { delay: wait + i * 90, spin: -360, ms: 800, scale: .6 });
-      }
-      toast(`${who(f.a)} swapped hands with ${f.b === state.you ? 'you' : nameOf(f.b)}.`);
-    }
-    if (f.t === 'rotate') {
-      const n = g.order.length;
-      g.order.forEach((p, i) => {
-        for (let k = 0; k < 3; k++) fly(null, rectOf(p), rectOf(g.order[(i + f.dir + n) % n]), { delay: wait + k * 90, spin: 360, ms: 800, scale: .6 });
-      });
-      toast('0 played. Everyone passed their hand on.');
+    if (f.t === 'special') {
+      const name = f.target === state.you ? 'You' : f.target && nameOf(f.target);
+      const text = {
+        skip: `⊘ ${name} skipped`,
+        rev: '⇄ Reverse!',
+        '+2': `+2 for ${name === 'You' ? 'you' : name}`,
+        '+4': `+4 for ${name === 'You' ? 'you' : name}`,
+        wild: `★ ${COLOR_NAME[f.color]}!`,
+      }[f.v];
+      splash(text, HEX[g.color], wait);
     }
     if (f.t === 'say') bubble(f.pid, f.text);
     if (f.t === 'clear') {

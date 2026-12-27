@@ -11,10 +11,10 @@
 <body>
   <main id="home" class="screen">
     <div class="fan" aria-hidden="true">
-      <div class="card uno r"><b>7</b></div>
-      <div class="card uno y"><b>0</b></div>
-      <div class="card french red"><b>K</b><i>♥</i></div>
-      <div class="card french"><b>A</b><i>♠</i></div>
+      <div class="card uno r"><div class="medal"><b>7</b></div></div>
+      <div class="card uno y"><div class="medal"><b>0</b></div></div>
+      <div class="card french red"><div class="mid court"><b>♚</b><em>♥</em></div></div>
+      <div class="card french"><div class="mid"><b class="ace">♠</b></div></div>
       <div class="card back"></div>
     </div>
     <h1>Card Night</h1>
@@ -38,8 +38,8 @@
     <ul id="playerList" class="panel"></ul>
     <div class="games" role="radiogroup" aria-label="Game">
       <button class="game" data-type="uno" role="radio">
-        <span class="mini"><span class="card uno r"><b>7</b></span><span class="card uno b"><b>+2</b></span></span>
-        <strong>Uno</strong><span>Jump in, swap hands, empty yours</span>
+        <span class="mini"><span class="card uno r"><span class="medal"><b>7</b></span></span><span class="card uno b"><span class="medal two"><b>+2</b></span></span></span>
+        <strong>Uno</strong><span>Jump in, stack numbers, empty your hand</span>
       </button>
       <button class="game" data-type="bluff" role="radio">
         <span class="mini"><span class="card back"></span><span class="card back"></span></span>
@@ -67,10 +67,13 @@
     </header>
     <section id="seats"></section>
     <section id="center">
-      <button id="deck" aria-label="Draw cards"><div class="card back"></div><span></span></button>
-      <div id="pile"></div>
+      <div id="arena">
+        <div id="ring" aria-hidden="true"><i>➤</i><i>➤</i><i>➤</i></div>
+        <button id="deck" aria-label="Draw cards"><div class="card back"></div><span></span></button>
+        <div id="pile"></div>
+      </div>
     </section>
-    <p id="status" aria-live="polite"></p>
+    <div id="status" aria-live="polite"></div>
     <section id="actions" class="actions"></section>
     <section id="hand" aria-label="Your cards"></section>
   </main>
