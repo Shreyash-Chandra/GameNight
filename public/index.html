@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Card Night</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="home" class="screen">
+    <div class="fan" aria-hidden="true">
+      <div class="card uno r"><b>7</b></div>
+      <div class="card uno y"><b>0</b></div>
+      <div class="card french red"><b>K</b><i>♥</i></div>
+      <div class="card french"><b>A</b><i>♠</i></div>
+      <div class="card back"></div>
+    </div>
+    <h1>Card Night</h1>
+    <p class="lede">Uno and Bluff with your friends, each on their own screen.</p>
+    <form id="joinForm" class="panel">
+      <label for="name">Your name</label>
+      <input id="name" maxlength="14" autocomplete="nickname" required>
+      <button type="button" id="createBtn" class="btn primary">Create a room</button>
+      <div class="or">or join a friend</div>
+      <div class="row">
+        <input id="code" maxlength="4" placeholder="Room code" aria-label="Room code" autocomplete="off">
+        <button type="submit" class="btn">Join room</button>
+      </div>
+    </form>
+  </main>
+
+  <main id="lobby" class="screen" hidden>
+    <p class="muted">Room code</p>
+    <h2 id="roomCode" class="code"></h2>
+    <button id="copyBtn" class="btn small">Copy invite link</button>
+    <ul id="playerList" class="panel"></ul>
+    <div class="games" role="radiogroup" aria-label="Game">
+      <button class="game" data-type="uno" role="radio">
+        <span class="mini"><span class="card uno r"><b>7</b></span><span class="card uno b"><b>+2</b></span></span>
+        <strong>Uno</strong><span>Jump in, swap hands, empty yours</span>
+      </button>
+      <button class="game" data-type="bluff" role="radio">
+        <span class="mini"><span class="card back"></span><span class="card back"></span></span>
+        <strong>Bluff</strong><span>Lie well, or catch the liar</span>
+      </button>
+    </div>
+    <label id="deckRow" class="deckrow">Decks
+      <select id="decks"><option value="1">1 deck</option><option value="2">2 decks</option></select>
+    </label>
+    <div class="actions">
+      <button id="startBtn" class="btn primary">Start game</button>
+      <button class="btn rulesBtn">Rules</button>
+      <button class="btn leaveBtn">Leave room</button>
+    </div>
+    <p id="waitText" class="muted">Waiting for the host to start.</p>
+  </main>
+
+  <main id="table" class="screen" hidden>
+    <header>
+      <span id="gameTitle"></span>
+      <span class="spacer"></span>
+      <button class="btn small rulesBtn">Rules</button>
+      <button id="endBtn" class="btn small">End game</button>
+      <button class="btn small leaveBtn">Leave</button>
+    </header>
+    <section id="seats"></section>
+    <section id="center">
+      <button id="deck" aria-label="Draw cards"><div class="card back"></div><span></span></button>
+      <div id="pile"></div>
+    </section>
+    <p id="status" aria-live="polite"></p>
+    <section id="actions" class="actions"></section>
+    <section id="hand" aria-label="Your cards"></section>
+  </main>
+
+  <dialog id="dialog"></dialog>
+  <div id="reveal" hidden></div>
+  <div id="fx" aria-hidden="true"></div>
+  <div id="toast" role="alert"></div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="client.js"></script>
+</body>
+</html>
