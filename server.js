@@ -5,6 +5,7 @@ const http = require('http');
 const { Server } = require('socket.io');
 const Uno = require('./games/uno');
 const Bluff = require('./games/bluff');
+const Liars = require('./games/liars');
 
 const app = express();
 const server = http.createServer(app);
@@ -53,7 +54,7 @@ function afterMove(room) {
   const fx = g.fx;
   // Titles: win streaks and how often someone is caught lying.
   for (const f of fx) {
-    if (f.t !== 'reveal' || f.truthful) continue;
+    if ((f.t !== 'reveal' && f.t !== 'liarReveal') || f.truthful) continue;
     const liar = room.players.find((p) => p.id === f.accused);
     if (liar) liar.lies++;
   }
@@ -168,7 +169,7 @@ io.on('connection', (socket) => {
 
   on('settings', ({ type, decks }) => {
     if (!room || me.id !== room.host || room.game) return;
-    if (type === 'uno' || type === 'bluff') room.type = type;
+    if (['uno', 'bluff', 'liars'].includes(type)) room.type = type;
     if (decks === 1 || decks === 2) room.decks = decks;
     sync(room);
   });
@@ -178,7 +179,9 @@ io.on('connection', (socket) => {
     const ids = room.players.filter((p) => p.connected).map((p) => p.id);
     if (ids.length < 2) return { error: 'You need at least 2 players.' };
     room.players = room.players.filter((p) => p.connected);
-    room.game = room.type === 'uno' ? new Uno(ids) : new Bluff(ids, { decks: room.decks });
+    if (room.type === 'uno') room.game = new Uno(ids);
+    else if (room.type === 'liars') room.game = new Liars(ids);
+    else room.game = new Bluff(ids, { decks: room.decks });
     room.scored = false;
     afterMove(room);
   });

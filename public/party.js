@@ -112,7 +112,7 @@ const podium = $('#podium');
 function showPodium() {
   const g = state.game;
   if (!g || !g.winner) return;
-  const ranked = [...g.order].sort((a, b) => (a === g.winner ? -1 : b === g.winner ? 1 : g.counts[a] - g.counts[b]));
+  const ranked = g.ranking || [...g.order].sort((a, b) => (a === g.winner ? -1 : b === g.winner ? 1 : g.counts[a] - g.counts[b]));
   const last = ranked[ranked.length - 1];
   const stage = el('div', 'stage');
   // Second place stands on the left, the winner in the middle.
@@ -167,10 +167,11 @@ socket.on('sync', ({ fx }) => {
   if (!g) { wasTurn = false; return; }
 
   const reveal = fx.find((f) => f.t === 'reveal');
+  const show = showTime(fx); // how long a reveal is on screen
   for (const f of fx) {
     if (f.t === 'deal') sound('deal');
     if (f.t === 'play' || f.t === 'claim') sound('card');
-    if (f.t === 'draw' && !reveal) sound('card', 200);
+    if (f.t === 'draw' && !show) sound('card', 200);
     if (f.t === 'say' && f.text === 'Uno!') { flash('#e5383b'); sound('uno'); }
     if (f.t === 'say' && f.text === 'Caught you!') sound('boom');
     if (f.t === 'special' && f.v === '+4') { quake(500); sound('boom', 500); }
@@ -181,11 +182,11 @@ socket.on('sync', ({ fx }) => {
     }
     if (f.t === 'win') {
       clearTimeout(podiumTimer);
-      podiumTimer = setTimeout(showPodium, reveal ? revealMs(reveal.cards.length) : 1200);
+      podiumTimer = setTimeout(showPodium, show || 1200);
     }
   }
   const mine = g.turn === state.you && !g.winner;
-  if (mine && !wasTurn) sound('turn', reveal ? revealMs(reveal.cards.length) : 250);
+  if (mine && !wasTurn) sound('turn', show || 250);
   wasTurn = mine;
 });
 

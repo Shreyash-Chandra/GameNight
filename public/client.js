@@ -26,7 +26,17 @@ const PIPS = { // [left %, top %] of each suit symbol
 };
 const CROWN = { J: '♞', Q: '♛', K: '♚' };
 
+const TITLES = { uno: 'Uno', bluff: 'Bluff', liars: "Liar's Table" };
 const RULES = {
+  liars: [
+    'Everyone gets 5 cards. The deck has only Aces, Kings, Queens and Jokers.',
+    'Each round names a table card, say Kings. On your turn put down 1 to 3 cards face down, claiming they are all Kings.',
+    'The next player either plays their own cards or calls "Liar!". Only they can call.',
+    'Jokers count as the table card.',
+    'Whoever loses the call faces the toy gun. It has 6 chambers and 1 is loaded, so each survival makes the next shot riskier.',
+    'Hit and you are out. A new round is dealt. The last player standing wins.',
+    'If you are the only one left with cards, you have to call.',
+  ],
   uno: [
     'Everyone gets 7 cards. Match the colour or the number/symbol on top.',
     'Nothing to play? Tap the deck. You draw until you get a card that works.',
@@ -130,7 +140,7 @@ function openDialog(title, build, kind = '') {
 const closeDialog = () => { if (dialog.open) dialog.close(); dialog.dataset.kind = ''; };
 function showRules() {
   const type = state.room.type;
-  openDialog(type === 'uno' ? 'Uno rules' : 'Bluff rules', (d) => {
+  openDialog(TITLES[type] + ' rules', (d) => {
     const ul = el('ul');
     RULES[type].forEach((r) => ul.append(el('li', '', r)));
     d.append(ul, button('Got it', 'primary', closeDialog));
@@ -205,7 +215,7 @@ socket.on('sync', (next) => {
 
   renderTable(before);
   animate(next.fx, before);
-  const loud = next.fx.some((f) => ['special', 'reveal', 'win', 'deal'].includes(f.t));
+  const loud = next.fx.some((f) => ['special', 'reveal', 'liarReveal', 'win', 'deal'].includes(f.t));
   if (g.turn === next.you && !wasMine && !g.winner && !loud) splash('Your turn!', '#ffc83d', 250);
 });
 
@@ -278,7 +288,7 @@ function say(head, sub = '', color) {
 function renderTable(before) {
   const g = state.game;
   const uno = g.kind === 'uno';
-  $('#gameTitle').textContent = uno ? 'Uno' : 'Bluff';
+  $('#gameTitle').textContent = TITLES[g.kind];
   $('#endBtn').hidden = state.room.host !== state.you;
 
   // Opponents, listed in turn order starting after you.
@@ -400,6 +410,10 @@ function toggle(id) {
   if (g.winner) return;
   if (selected.includes(id)) selected = selected.filter((x) => x !== id);
   else if (g.kind === 'bluff') selected.push(id);
+  else if (g.kind === 'liars') {
+    if (selected.length >= 3) return toast('You can put down 3 cards at most.');
+    selected.push(id);
+  }
   else {
     const card = g.hand.find((c) => c.id === id);
     const first = g.hand.find((c) => c.id === selected[0]);
@@ -460,6 +474,8 @@ function renderControls() {
     out.push(play);
     const n = g.hand.length;
     if (!g.declared.includes(state.you) && (n === 1 || (myTurn && n <= 4))) out.push(button('Uno!', 'danger', () => move({ type: 'uno' })));
+  } else if (g.kind === 'liars') {
+    liarsControls(out);
   } else {
     const now = Date.now();
     const locked = now < lockUntil;
@@ -496,7 +512,7 @@ function renderControls() {
     box.replaceChildren(...out);
   }
 }
-setInterval(() => { if (state && state.game && state.game.kind === 'bluff') renderControls(); }, 200);
+setInterval(() => { if (state && state.game && state.game.kind !== 'uno') renderControls(); }, 200);
 
 /* ---------- animations ---------- */
 // Two halves of the deck split apart and weave back together.
@@ -659,8 +675,7 @@ function animate(fx, before) {
     }
     if (f.t === 'reveal') showReveal(f, fx);
     if (f.t === 'win') {
-      const shown = fx.find((x) => x.t === 'reveal');
-      const after = shown ? revealMs(shown.cards.length) : wait + 300;
+      const after = showTime(fx) || wait + 300;
       [0, 1500, 3000].forEach((t) => setTimeout(confetti, after + t));
     }
   }

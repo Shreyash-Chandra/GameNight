@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="decor.css">
   <link rel="stylesheet" href="emotes.css">
   <link rel="stylesheet" href="party.css">
+  <link rel="stylesheet" href="liars.css">
 </head>
 <body>
   <div id="sky" aria-hidden="true"></div>
@@ -18,7 +19,7 @@
       <div id="fan" role="button" tabindex="0" aria-label="Shuffle the cards"></div>
       <p class="hint">Tap the cards to shuffle</p>
       <h1 id="title" aria-label="Card Night"></h1>
-      <p class="lede">Uno and Bluff with your friends, each on their own screen.</p>
+      <p class="lede">Uno, Bluff and Liar's Table with your friends, each on their own screen.</p>
     </section>
     <form id="joinForm" class="panel">
       <label for="name">Your name</label>
@@ -41,6 +42,11 @@
         <h3>Bluff</h3>
         <p>Put cards face down, say what they are with a straight face, and catch the liars.</p>
       </article>
+      <article class="show">
+        <div id="demoLiars" class="demo" aria-hidden="true"></div>
+        <h3>Liar's Table</h3>
+        <p>Lose the call and face the toy gun. Click, you live. Bang, you're out.</p>
+      </article>
     </section>
   </main>
 
@@ -57,6 +63,10 @@
       <button class="game" data-type="bluff" role="radio">
         <span class="mini"><span class="card back"></span><span class="card back"></span></span>
         <strong>Bluff</strong><span>Lie well, or catch the liar</span>
+      </button>
+      <button class="game" data-type="liars" role="radio">
+        <span class="mini gunMini"></span>
+        <strong>Liar's Table</strong><span>Lie, call, and hope it clicks</span>
       </button>
     </div>
     <label id="deckRow" class="deckrow">Decks
@@ -105,6 +115,7 @@
   <script src="/socket.io/socket.io.js"></script>
   <script src="client.js"></script>
   <script src="party.js"></script>
+  <script src="liars.js"></script>
   <script src="decor.js"></script>
   <script src="emotes.js"></script>
 </body>

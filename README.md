@@ -1,6 +1,6 @@
 # Card Night
 
-Uno and Bluff for 2 to 5 friends, each on their own phone or laptop.
+Uno, Bluff and Liar's Table for 2 to 5 friends, each on their own phone or laptop.
 
 ## Try it on your computer
 Needs Node.js 18 or newer. In this folder:
@@ -30,7 +30,7 @@ first visit can take about a minute. Rooms are kept in memory and are lost when
 the server restarts.
 
 ## Files
-- `games/uno.js` and `games/bluff.js`: the rules
+- `games/uno.js`, `games/bluff.js` and `games/liars.js`: the rules
 - `server.js`: rooms and connections
 - `public/`: screens, styling and animations
 

@@ -1,0 +1,61 @@
+.games { grid-template-columns: repeat(3, 1fr); width: min(480px, 100%); gap: 8px; }
+.game strong { font-size: 1.2rem; text-align: center; }
+.gunMini { height: 59px; align-items: center; }
+.gunMini svg { width: 76px; }
+.game:hover .gunMini svg, .game[aria-checked="true"] .gunMini svg { animation: sway .5s ease-in-out infinite alternate; }
+#demoLiars svg { width: 150px; margin-top: 14px; animation: sway 1.4s ease-in-out infinite alternate; }
+
+.ghost-seat { opacity: .45; filter: grayscale(1); }
+
+#showdown { position: fixed; inset: 0; z-index: 41; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 20px; text-align: center; overflow: hidden; background: radial-gradient(circle, #3a1450f5, #05020afa 75%); animation: dim .4s; }
+#showdown h2 { font-size: clamp(1.6rem, 7vw, 2.6rem); }
+#showdown .flips { display: flex; justify-content: center; gap: 8px; perspective: 800px; }
+#showdown .flips .card { --w: 76px; }
+#showdown .verdict { font-size: clamp(2.6rem, 14vw, 5rem); padding: 4px 20px; border: 7px solid currentColor; border-radius: 16px; rotate: -8deg; }
+#showdown .verdict.liar { color: #ff4f61; }
+#showdown .verdict.honest { color: #52e39a; }
+
+.target { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 1.3rem; }
+.target .avatar { width: 96px; height: 96px; font-size: 2.8rem; }
+.gun { width: min(230px, 56vw); aspect-ratio: 220 / 130; margin: 56px 0; transform: rotate(-90deg); }
+.gun svg { width: 100%; }
+.drum { transform-box: fill-box; transform-origin: center; }
+.chambers { display: flex; gap: 9px; }
+.chambers i { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--paper); }
+.chambers i.used { background: #ffffff55; }
+.chambers i.now { background: var(--sun); animation: moodPulse .5s infinite alternate; }
+@keyframes moodPulse { to { transform: scale(1.5); } }
+.suspense { font-family: var(--display); font-weight: 800; font-size: clamp(1.5rem, 7vw, 2.4rem); }
+
+/* The held breath */
+#showdown.tense { animation: heartbeat .6s ease-in-out infinite; }
+#showdown.tense::after { content: ''; position: absolute; inset: 0; box-shadow: inset 0 0 120px 40px #c1121f; animation: redPulse .6s ease-in-out infinite; pointer-events: none; }
+#showdown.tense .gun svg { animation: tremble .08s linear infinite; }
+#showdown.tense .target .avatar { animation: tremble .12s linear infinite; }
+@keyframes heartbeat { 15% { scale: 1.035; } 30% { scale: 1; } }
+@keyframes redPulse { 0%, 100% { opacity: .15; } 20% { opacity: .75; } }
+@keyframes tremble { 25% { translate: -2px 1px; } 75% { translate: 2px -1px; } }
+
+/* Result */
+#showdown.safe { background: radial-gradient(circle, #14633f, #05160e 75%); }
+#showdown.safe .suspense { color: #52e39a; }
+#showdown.bang { animation: blast .6s; }
+#showdown.bang .suspense { color: #ff4f61; }
+#showdown.bang .gun svg { animation: recoil .35s ease-out; }
+#showdown.bang .target .avatar { filter: grayscale(.7); rotate: -18deg; transition: rotate .2s; }
+@keyframes blast { 0% { background: #fff; } 20% { translate: -16px 8px; } 40% { translate: 14px -8px; } 60% { translate: -9px 4px; } 80% { translate: 5px -2px; } }
+@keyframes recoil { 30% { translate: -26px 0; rotate: -9deg; } }
+.muzzle { position: absolute; top: 45%; left: 50%; translate: -50% -50%; font-size: 6rem; animation: pop2 .5s forwards; }
+@keyframes pop2 { from { scale: .2; } 60% { scale: 1.3; opacity: 1; } to { scale: 1.5; opacity: 0; } }
+.paint { position: absolute; top: 4px; width: 120px; height: 98px; border-radius: 46% 54% 62% 38% / 55% 42% 58% 45%; background: #e5383bee; animation: splatIn .3s cubic-bezier(.3,2,.5,1); }
+.paint::before, .paint::after { content: ''; position: absolute; background: inherit; border-radius: 99px; }
+.paint::before { width: 18px; height: 56px; left: 26px; bottom: -32px; }
+.paint::after { width: 14px; height: 36px; right: 30px; bottom: -22px; }
+@keyframes splatIn { from { scale: 0; } }
+.sweat { position: absolute; right: -36px; top: 0; font-size: 2.4rem; }
+
+@media (max-height: 700px) { .gun { margin: 34px 0; width: 170px; } .target .avatar { width: 72px; height: 72px; font-size: 2rem; } }
+
+/* Keep the longer game name on one line */
+#gameTitle { white-space: nowrap; }
+@media (max-width: 500px) { #gameTitle { font-size: 1.05rem; } }
