@@ -3,7 +3,7 @@ const { shuffle, pick } = require('./util');
 const TABLE_CARDS = ['A', 'K', 'Q'];
 const CHAMBERS = 6;
 // Keep in step with liarsMs() in public/liars.js.
-const showMs = (n) => 6500 + n * 500;
+const showMs = (n) => 9300 + n * 500;
 
 function buildDeck(players) {
   // 20 cards for up to 4 players; a few more so 5 players can get 5 each.

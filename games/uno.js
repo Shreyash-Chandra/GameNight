@@ -32,6 +32,7 @@ class Uno {
     this.color = this.discard[0].c;
     this.turn = Math.floor(Math.random() * ids.length);
     this.dir = 1;
+    this.drawn = false; // has the current player already drawn this turn?
     this.declared = new Set();
     this.catchable = new Map(); // player -> time they became catchable
     this.winner = null;
@@ -42,6 +43,7 @@ class Uno {
   get top() { return this.discard[this.discard.length - 1]; }
 
   step(n = 1) {
+    this.drawn = false;
     const len = this.order.length;
     this.turn = (((this.turn + this.dir * n) % len) + len) % len;
   }
@@ -94,6 +96,7 @@ class Uno {
     if (m.type === 'catch') return this.catchPlayer(pid, m.target);
     if (m.type === 'play') return this.play(pid, m.ids, m.color);
     if (m.type === 'draw') return this.draw(pid);
+    if (m.type === 'keep') return this.keep(pid);
     return 'Unknown move.';
   }
 
@@ -120,6 +123,7 @@ class Uno {
     this.discard.push(...cards);
     this.color = last.c === 'w' ? color : last.c;
     this.turn = this.order.indexOf(pid);
+    this.drawn = false;
     this.fx.push({ t: 'play', from: pid, cards });
     if (jumping) this.fx.push({ t: 'say', pid, text: 'Jump-in!' });
 
@@ -151,23 +155,26 @@ class Uno {
     return null;
   }
 
+  // Draw one card. If it fits you may play it or keep it, otherwise the turn passes.
   draw(pid) {
     if (pid !== this.current) return 'Not your turn.';
     const hand = this.hands[pid];
+    if (this.drawn) return 'You already drew. Play that card or keep it.';
     if (hand.some((c) => this.canPlay(c, hand))) return 'You have a card you can play.';
     this.closeCatchWindow(pid);
-    const got = [];
-    // Draw until something is playable.
-    for (;;) {
-      const [card] = this.give(pid, 1);
-      if (!card) {
-        this.step(); // nothing left to draw
-        break;
-      }
-      got.push(card);
-      if (this.canPlay(card, this.hands[pid])) break;
+    const [card] = this.give(pid, 1);
+    if (card && this.canPlay(card, this.hands[pid])) this.drawn = true;
+    else {
+      this.fx.push({ t: 'say', pid, text: 'Pass' });
+      this.step();
     }
-    this.fx = got.length ? [{ t: 'draw', to: pid, n: got.length, cards: got }] : [];
+    return null;
+  }
+
+  keep(pid) {
+    if (pid !== this.current || !this.drawn) return 'There is nothing to keep.';
+    this.fx.push({ t: 'say', pid, text: 'Pass' });
+    this.step();
     return null;
   }
 
@@ -191,7 +198,7 @@ class Uno {
   skip(pid) {
     this.fx = [];
     if (this.current !== pid || this.winner) return 'Nothing to skip.';
-    this.give(pid, 1);
+    if (!this.drawn) this.give(pid, 1);
     this.step();
     return null;
   }
@@ -214,7 +221,8 @@ class Uno {
       deckSize: this.deck.length,
       playable: this.winner ? []
         : hand.filter((c) => (mine ? this.canPlay(c, hand) : this.canJump(c) && !(hand.length === 1 && !isNumber(c)))).map((c) => c.id),
-      canDraw: mine && !hand.some((c) => this.canPlay(c, hand)),
+      canDraw: mine && !this.drawn && !hand.some((c) => this.canPlay(c, hand)),
+      canKeep: mine && this.drawn,
       catchable: [...this.catchable.keys()].filter((p) => p !== pid),
       declared: [...this.declared],
       winner: this.winner

@@ -39,7 +39,7 @@ const RULES = {
   ],
   uno: [
     'Everyone gets 7 cards. Match the colour or the number/symbol on top.',
-    'Nothing to play? Tap the deck. You draw until you get a card that works.',
+    'Nothing to play? Tap the deck and draw 1 card. If it fits, play it or keep it. If not, your turn passes.',
     'Same number cards can go down together, in any colours. The last one you tap ends on top.',
     'Jump-in: if you hold the exact same card as the top one (colour and value), play it even out of turn. Wilds cannot jump in.',
     '+2 and +4: the next player draws and misses a turn. No stacking.',
@@ -462,7 +462,7 @@ function renderControls() {
   } else if (g.kind === 'uno') {
     const symbol = g.top.c === 'w' ? '' : ` or any ${VALUE_NAME[g.top.v] || g.top.v}`;
     if (myTurn) {
-      say('Your turn!', g.canDraw ? 'Nothing fits. Tap the deck to draw.' : `Play this colour${symbol}`, g.color);
+      say('Your turn!', g.canDraw ? 'Nothing fits. Tap the deck to draw 1.' : g.canKeep ? 'The card you drew fits. Play it or keep it.' : `Play this colour${symbol}`, g.color);
     } else if (g.playable.length) {
       say('Jump in!', 'You hold the exact same card.', g.color);
     } else {
@@ -472,6 +472,7 @@ function renderControls() {
     const play = button(jump ? 'Jump in' : selected.length > 1 ? `Play ${selected.length} cards` : 'Play card', 'primary', playUno);
     play.disabled = !selected.length || (!myTurn && !jump);
     out.push(play);
+    if (g.canKeep) out.push(button('Keep it', '', () => move({ type: 'keep' })));
     const n = g.hand.length;
     if (!g.declared.includes(state.you) && (n === 1 || (myTurn && n <= 4))) out.push(button('Uno!', 'danger', () => move({ type: 'uno' })));
   } else if (g.kind === 'liars') {
